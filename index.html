@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AWF Football Hub — Apex World Football Federation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #D4AF37;
+      --gold-light: #F3DC8A;
+      --gold-dark: #9E7C18;
+      --bg-dark: #070709;
+      --card-dark: #101014;
+      --card-border: rgba(212, 175, 55, 0.25);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #181409 0%, #070709 45%, #040406 100%);
+      color: #f8f8f8;
+      min-height: 100vh;
+    }
+    .font-display { font-family: 'Cinzel', serif; }
+    .gold-gradient {
+      background: linear-gradient(135deg, #F3DC8A 0%, #D4AF37 50%, #A9831B 100%);
+    }
+    .gold-text {
+      background: linear-gradient(135deg, #FFF1B8 0%, #D4AF37 55%, #B88B14 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .panel-card {
+      background: linear-gradient(180deg, rgba(20, 20, 26, 0.96) 0%, rgba(11, 11, 15, 0.98) 100%);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+    }
+    .input-awf {
+      width: 100%;
+      background: #0b0b0f;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .input-awf:focus {
+      border-color: #F3DC8A;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #F3DC8A 0%, #D4AF37 50%, #9E7C18 100%);
+      color: #09090b;
+      font-weight: 800;
+      border-radius: 12px;
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-gold:active { transform: scale(0.98); }
+    .pitch {
+      background: repeating-linear-gradient(
+        to bottom,
+        #0f4d27 0px,
+        #0f4d27 38px,
+        #125a2e 38px,
+        #125a2e 76px
+      );
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .pitch-spot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 64px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .pitch-badge {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto;
+      border-radius: 9999px;
+      background: rgba(10, 10, 14, 0.9);
+      border: 2px solid #D4AF37;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: #F3DC8A;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      animation: fadeUp 0.25s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot"></div>
+
+  <script>
+    const STORAGE_KEY = 'awf_football_hub_v1';
+    const CREATOR_PASS = 'paloma28';
+
+    const FORMATIONS = {
+      '4-3-3': [
+        { pos: 'GOL', x: 50, y: 90 },
+        { pos: 'LE', x: 16, y: 72 }, { pos: 'ZAG', x: 38, y: 74 }, { pos: 'ZAG', x: 62, y: 74 }, { pos: 'LD', x: 84, y: 72 },
+        { pos: 'VOL', x: 50, y: 55 }, { pos: 'MC', x: 28, y: 46 }, { pos: 'MEI', x: 72, y: 46 },
+        { pos: 'PE', x: 20, y: 24 }, { pos: 'ATA', x: 50, y: 18 }, { pos: 'PD', x: 80, y: 24 }
+      ],
+      '4-4-2': [
+        { pos: 'GOL', x: 50, y: 90 },
+        { pos: 'LE', x: 16, y: 72 }, { pos: 'ZAG', x: 38, y: 74 }, { pos: 'ZAG', x: 62, y: 74 }, { pos: 'LD', x: 84, y: 72 },
+        { pos: 'ME', x: 18, y: 48 }, { pos: 'MC', x: 39, y: 50 }, { pos: 'MC', x: 61, y: 50 }, { pos: 'MD', x: 82, y: 48 },
+        { pos: 'ATA', x: 36, y: 22 }, { pos: 'ATA', x: 64, y: 22 }
+      ],
+      '3-5-2': [
+        { pos: 'GOL', x: 50, y: 90 },
+        { pos: 'ZAG', x: 28, y: 74 }, { pos: 'ZAG', x: 50, y: 76 }, { pos: 'ZAG', x: 72, y: 74 },
+        { pos: 'LE', x: 14, y: 50 }, { pos: 'VOL', x: 36, y: 54 }, { pos: 'MEI', x: 50, y: 40 }, { pos: 'VOL', x: 64, y: 54 }, { pos: 'LD', x: 86, y: 50 },
+        { pos: 'ATA', x: 36, y: 20 }, { pos: 'ATA', x: 64, y: 20 }
+      ],
+      '4-2-3-1': [
+        { pos: 'GOL', x: 50, y: 90 },
+        { pos: 'LE', x: 16, y: 72 }, { pos: 'ZAG', x: 38, y: 74 }, { pos: 'ZAG', x: 62, y: 74 }, { pos: 'LD', x: 84, y: 72 },
+        { pos: 'VOL', x: 36, y: 56 }, { pos: 'VOL', x: 64, y: 56 },
+        { pos: 'PE', x: 20, y: 36 }, { pos: 'MEI', x: 50, y: 36 }, { pos: 'PD', x: 80, y: 36 },
+        { pos: 'ATA', x: 50, y: 18 }
+      ],
+      '3-4-3': [
+        { pos: 'GOL', x: 50, y: 90 },
+        { pos: 'ZAG', x: 28, y: 74 }, { pos: 'ZAG', x: 50, y: 76 }, { pos: 'ZAG', x: 72, y: 74 },
+        { pos: 'LE', x: 16, y: 50 }, { pos: 'MC', x: 40, y: 50 }, { pos: 'MC', x: 60, y: 50 }, { pos: 'LD', x: 84, y: 50 },
+        { pos: 'PE', x: 22, y: 24 }, { pos: 'ATA', x: 50, y: 18 }, { pos: 'PD', x: 78, y: 24 }
+      ],
+      '5-3-2': [
+        { pos: 'GOL', x: 50, y: 90 },
+        { pos: 'LE', x: 12, y: 68 }, { pos: 'ZAG', x: 31, y: 74 }, { pos: 'ZAG', x: 50, y: 76 }, { pos: 'ZAG', x: 69, y: 74 }, { pos: 'LD', x: 88, y: 68 },
+        { pos: 'MC', x: 30, y: 48 }, { pos: 'VOL', x: 50, y: 52 }, { pos: 'MC', x: 70, y: 48 },
+        { pos: 'ATA', x: 36, y: 22 }, { pos: 'ATA', x: 64, y: 22 }
+      ]
+    };
+
+    const ATTR_LIST = [
+      { key: 'finalizacao', label: 'Finalização' },
+      { key: 'velocidade', label: 'Velocidade' },
+      { key: 'passe', label: 'Passe' },
+      { key: 'dribles', label: 'Dribles' },
+      { key: 'forca', label: 'Força' },
+      { key: 'posicionamento', label: 'Posicionamento' },
+      { key: 'visao', label: 'Visão de Jogo' },
+      { key: 'resistencia', label: 'Resistência' }
+    ];
+
+    function defaultLogoSVG(initials, color) {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'>
+        <path d='M60 8 L104 24 V60 C104 88 84 104 60 112 C36 104 16 88 16 60 V24 Z' fill='${color}' stroke='#D4AF37' stroke-width='5'/>
+        <text x='60' y='69' text-anchor='middle' font-family='Arial, sans-serif' font-weight='bold' font-size='34' fill='#F3DC8A'>${initials}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function awfEmblemSVG() {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 160" class="w-full h-full">
+        <defs>
+          <linearGradient id="gAWF" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFF0B3"/>
+            <stop offset="50%" stop-color="#D4AF37"/>
+            <stop offset="100%" stop-color="#8C6B12"/>
+          </linearGradient>
+        </defs>
+        <path d="M70 10 L124 30 V74 C124 114 98 136 70 148 C42 136 16 114 16 74 V30 Z" fill="#0c0c10" stroke="url(#gAWF)" stroke-width="5"/>
+        <path d="M70 22 L114 38 V72 C114 105 92 124 70 135 C48 124 26 105 26 72 V38 Z" fill="none" stroke="url(#gAWF)" stroke-width="1.5" opacity="0.7"/>
+        <polygon points="48,38 56,28 63,36 70,24 77,36 84,28 92,38" fill="url(#gAWF)"/>
+        <text x="70" y="78" text-anchor="middle" font-family="Cinzel, serif" font-weight="800" font-size="30" fill="url(#gAWF)">APEX</text>
+        <text x="70" y="96" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="8.5" letter-spacing="1.5" fill="#fff">WORLD FOOTBALL</text>
+        <text x="70" y="118" text-anchor="middle" font-family="Cinzel, serif" font-weight="800" font-size="18" fill="#D4AF37">AWF</text>
+      </svg>`;
+    }
+
+    function getSeedData() {
+      return {
+        clubs: [
+          {
+            id: 'club_imp',
+            name: 'Imperial FC',
+            color: '#1b1b24',
+            logo: defaultLogoSVG('IF', '#1b1b24'),
+            presidentName: 'Presidente de Imperial FC',
+            email: 'pres.imperial@awf.org',
+            password: 'imp123',
+            status: 'approved',
+            blocked: false,
+            formation: '4-3-3',
+            lineup: {}
+          },
+          {
+            id: 'club_tit',
+            name: 'Titans United',
+            color: '#2d1115',
+            logo: defaultLogoSVG('TU', '#2d1115'),
+            presidentName: 'Presidente de Titans United',
+            email: 'pres.titans@awf.org',
+            password: 'tit123',
+            status: 'approved',
+            blocked: false,
+            formation: '4-4-2',
+            lineup: {}
+          }
+        ],
+        players: [
+          {
+            id: 'p1',
+            clubId: 'club_imp',
+            fullName: 'Lucas Andrade',
+            nick: 'Andrade10',
+            birthDate: '2001-05-14',
+            nationality: 'Brasil',
+            cityCountry: 'São Paulo / Brasil',
+            height: '1.80',
+            weight: '76',
+            posMain: 'ATA',
+            posSec: 'MEI',
+            number: '10',
+            overall: 84,
+            bond: 'Novo Atleta',
+            xp: 12,
+            photo: '',
+            attrs: { finalizacao: 86, velocidade: 85, passe: 82, dribles: 88, forca: 78, posicionamento: 84, visao: 83, resistencia: 80 },
+            status: 'approved',
+            warnings: 0,
+            warningLogs: [],
+            excludedReason: ''
+          },
+          {
+            id: 'p2',
+            clubId: 'club_tit',
+            fullName: 'Rafael Moura',
+            nick: 'MouraGK',
+            birthDate: '1999-11-02',
+            nationality: 'Brasil',
+            cityCountry: 'Curitiba / Brasil',
+            height: '1.90',
+            weight: '85',
+            posMain: 'GOL',
+            posSec: '',
+            number: '1',
+            overall: 82,
+            bond: 'Novo Atleta',
+            xp: 8,
+            photo: '',
+            attrs: { finalizacao: 40, velocidade: 68, passe: 76, dribles: 60, forca: 86, posicionamento: 88, visao: 75, resistencia: 82 },
+            status: 'approved',
+            warnings: 1,
+            warningLogs: [{ date: '2026-12-10', reason: 'Atraso na confirmação da partida' }],
+            excludedReason: ''
+          }
+        ],
+        matches: [
+          { id: 'm1', title: 'Imperial FC vs Titans United', date: '2026-12-17', homeClubId: 'club_imp', awayClubId: 'club_tit', approved: true },
+          { id: 'm2', title: 'Clássico das Estrelas AWF', date: '2026-12-17', homeClubId: 'club_imp', awayClubId: 'club_tit', approved: true }
+        ],
+        xpRequests: [],
+        seasons: [{ id: 's1', name: 'Temporada Oficial 2026/2027', status: 'Ativa' }],
+        logs: [
+          { id: 'l1', date: new Date().toLocaleString('pt-BR'), text: 'AWF Football Hub inicializado com sucesso.' }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getSeedData();
+        const parsed = JSON.parse(raw);
+        if (!parsed.clubs) return getSeedData();
+        return parsed;
+      } catch {
+        return getSeedData();
+      }
+    }
+
+    let state = loadState();
+    let session = null; // { role: 'creator' } or { role: 'president', clubId: '...' }
+    let currentTab = 'dashboard';
+    let selectedFormationSlot = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Aviso: memória local cheia. Tente usar fotos menores.', 'error');
+      }
+    }
+
+    function addLog(text) {
+      state.logs.unshift({ id: 'log_' + Date.now(), date: new Date().toLocaleString('pt-BR'), text });
+      if (state.logs.length > 80) state.logs.pop();
+      saveState();
+    }
+
+    function showToast(msg, type = 'success') {
+      const root = document.getElementById('toastRoot');
+      const bg = type === 'error' ? 'bg-red-600 text-white' : 'gold-gradient text-black';
+      root.innerHTML = `<div class="toast ${bg}">${msg}</div>`;
+      setTimeout(() => { root.innerHTML = ''; }, 3000);
+    }
+
+    function closeModal() {
+      document.getElementById('modalRoot').innerHTML = '';
+    }
+
+    function getClub(clubId) {
+      return state.clubs.find(c => c.id === clubId);
+    }
+
+    function handlePresidentLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('presEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('presPass').value.trim();
+      const club = state.clubs.find(c => c.email.toLowerCase() === email && c.password === pass);
+      if (!club) {
+        showToast('Login ou senha incorretos.', 'error');
+        return false;
+      }
+      if (club.blocked) {
+        showToast('Acesso deste clube está bloqueado pela federação.', 'error');
+        return false;
+      }
+      if (club.status !== 'approved') {
+        showToast('Este clube aguarda aprovação do criador.', 'error');
+        return false;
+      }
+      session = { role: 'president', clubId: club.id };
+      currentTab = 'dashboard';
+      render();
+      showToast(`Bem-vindo, ${club.name}!`);
+      return false;
+    }
+
+    window.handleCreatorAccess = function(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('creatorFooterPass');
+      const val = (input ? input.value : '').trim().toLowerCase();
+      if (val === CREATOR_PASS) {
+        session = { role: 'creator' };
+        currentTab = 'dashboard';
+        render();
+        showToast('Acesso total liberado.');
+      } else {
+        showToast('Senha inválida.', 'error');
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+      }
+      return false;
+    };
+
+    function logout() {
+      session = null;
+      currentTab = 'dashboard';
+      render();
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      render();
+    }
+
+    function renderLogin() {
+      return `
+        <div class="min-h-screen flex flex-col justify-between px-4 py-8">
+          <div class="flex-1 flex items-center justify-center">
+            <div class="panel-card w-full max-w-md rounded-3xl p-7">
+              <div class="w-28 h-32 mx-auto mb-3">${awfEmblemSVG()}</div>
+              <h1 class="font-display text-center text-2xl font-extrabold gold-text tracking-wide">AWF FOOTBALL HUB</h1>
+              <p class="text-center text-xs uppercase tracking-[0.22em] text-zinc-400 mt-1 mb-6">Apex World Football Federation</p>
+
+              <form onsubmit="return handlePresidentLogin(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">Login / E-mail do Presidente</label>
+                  <input id="presEmail" type="email" class="input-awf" placeholder="ex: pres.imperial@awf.org" required />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">Senha</label>
+                  <input id="presPass" type="password" class="input-awf" placeholder="Digite sua senha" required />
+                </div>
+                <button type="submit" class="btn-gold w-full py-3.5 text-sm uppercase tracking-wider">Entrar no Clube</button>
+              </form>
+
+              <div class="mt-5 pt-4 border-t border-zinc-800/80 text-[11px] text-zinc-500 text-center space-y-1">
+                <div>Acesso exclusivo e isolado por clube.</div>
+                <div>Demo: <span class="text-zinc-300">pres.imperial@awf.org</span> / <span class="text-zinc-300">imp123</span></div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="w-full max-w-md mx-auto pt-6 flex items-center justify-center">
+            <form id="creatorFooterForm" onsubmit="return window.handleCreatorAccess(event)" class="flex items-center gap-2 bg-zinc-950/90 border border-zinc-800 rounded-full px-3 py-1.5">
+              <span class="text-xs text-zinc-500">🔒</span>
+              <input
+                id="creatorFooterPass"
+                type="password"
+                placeholder="Acesso restrito"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                autocomplete="off"
+                class="bg-transparent text-xs text-zinc-200 outline-none w-28 placeholder:text-zinc-600"
+              />
+              <button type="submit" class="text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-amber-300 hover:bg-zinc-700">→</button>
+            </form>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderHeader() {
+      const isCreator = session.role === 'creator';
+      const club = isCreator ? null : getClub(session.clubId);
+      const navItems = isCreator ? [
+        { id: 'dashboard', label: 'Painel' },
+        { id: 'clubs', label: 'Clubes' },
+        { id: 'players', label: 'Atletas' },
+        { id: 'xp', label: 'XP' },
+        { id: 'matches', label: 'Jogos' },
+        { id: 'rankings', label: 'Rankings' },
+        { id: 'logs', label: 'Auditoria' }
+      ] : [
+        { id: 'dashboard', label: 'Painel' },
+        { id: 'players', label: 'Meu Elenco' },
+        { id: 'tactics', label: 'Tática' },
+        { id: 'xp', label: 'Solicitar XP' },
+        { id: 'matches', label: 'Partidas' }
+      ];
+
+      return `
+        <header class="sticky top-0 z-40 bg-black/90 backdrop-blur-md border-b border-amber-500/20">
+          <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-11 shrink-0">${awfEmblemSVG()}</div>
+              <div class="min-w-0">
+                <div class="font-display text-sm sm:text-base font-bold gold-text truncate">AWF FOOTBALL HUB</div>
+                <div class="text-[11px] text-zinc-400 truncate">${isCreator ? 'Painel Geral da Federação' : (club ? club.name : 'Clube')}</div>
+              </div>
+            </div>
+            <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs font-bold hover:bg-red-900/60">Sair</button>
+          </div>
+          <nav class="max-w-6xl mx-auto px-3 pb-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+            ${navItems.map(item => `
+              <button onclick="setTab('${item.id}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${currentTab === item.id ? 'gold-gradient text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-amber-500/40'}">
+                ${item.label}
+              </button>
+            `).join('')}
+          </nav>
+        </header>
+      `;
+    }
+
+    function renderCreatorDashboard() {
+      const pendingPlayers = state.players.filter(p => p.status === 'pending').length;
+      const pendingXp = state.xpRequests.filter(x => x.status === 'pending').length;
+      const activePlayers = state.players.filter(p => p.status === 'approved').length;
+
+      return `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div class="panel-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase text-zinc-400 font-bold">Clubes</div>
+            <div class="text-2xl font-extrabold gold-text mt-1">${state.clubs.length}</div>
+          </div>
+          <div class="panel-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase text-zinc-400 font-bold">Atletas Ativos</div>
+            <div class="text-2xl font-extrabold text-white mt-1">${activePlayers}</div>
+          </div>
+          <div class="panel-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase text-zinc-400 font-bold">Fichas Pendentes</div>
+            <div class="text-2xl font-extrabold text-amber-300 mt-1">${pendingPlayers}</div>
+          </div>
+          <div class="panel-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase text-zinc-400 font-bold">XP Pendente</div>
+            <div class="text-2xl font-extrabold text-emerald-400 mt-1">${pendingXp}</div>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="panel-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display text-sm font-bold gold-text">Ações Rápidas</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="openClubModal()" class="btn-gold py-3 text-xs uppercase">+ Novo Clube</button>
+              <button onclick="openMatchModal()" class="py-3 text-xs font-bold uppercase rounded-xl bg-zinc-900 border border-amber-500/40 text-amber-200">+ Jogo do Dia</button>
+              <button onclick="setTab('players')" class="py-3 text-xs font-bold uppercase rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200">Avaliar Fichas</button>
+              <button onclick="setTab('xp')" class="py-3 text-xs font-bold uppercase rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200">Aprovar XP</button>
+            </div>
+          </div>
+
+          <div class="panel-card rounded-2xl p-5">
+            <h2 class="font-display text-sm font-bold gold-text mb-3">Atividades Recentes</h2>
+            <div class="space-y-2 max-h-48 overflow-y-auto">
+              ${state.logs.slice(0, 8).map(l => `
+                <div class="text-xs bg-black/40 border border-zinc-800 rounded-xl px-3 py-2">
+                  <div class="text-zinc-200">${l.text}</div>
+                  <div class="text-[10px] text-zinc-500 mt-0.5">${l.date}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPresidentDashboard() {
+      const club = getClub(session.clubId);
+      const myPlayers = state.players.filter(p => p.clubId === club.id);
+      const excludedPlayers = myPlayers.filter(p => p.status === 'excluded' && (p.excludedReason === 'Expulso' || p.excludedReason === 'Desistência' || p.warnings >= 3));
+      const pendingPlayers = myPlayers.filter(p => p.status === 'pending').length;
+      const myXp = state.xpRequests.filter(x => x.clubId === club.id);
+      const totalXp = myPlayers.reduce((s, p) => s + (p.status === 'approved' ? (Number(p.xp) || 0) : 0), 0);
+
+      return `
+        ${excludedPlayers.length ? `
+          <div class="mb-5 rounded-2xl border border-red-500/50 bg-red-950/50 p-4">
+            <div class="text-xs font-extrabold uppercase text-red-300 mb-2">⚠️ Alerta de Atletas Excluídos / Expulsos</div>
+            <div class="space-y-2">
+              ${excludedPlayers.map(p => `
+                <div class="flex items-center justify-between text-xs bg-black/40 rounded-xl px-3 py-2 border border-red-500/30">
+                  <div><span class="font-bold text-white">${p.nick || p.fullName}</span> — <span class="text-red-300">${p.warnings >= 3 ? 'EXPULSO (3 Advertências)' : p.excludedReason}</span></div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">EXCLUÍDO</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+          <div class="panel-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase text-zinc-400 font-bold">Meu Elenco</div>
+            <div class="text-2xl font-extrabold text-white mt-1">${myPlayers.filter(p => p.status !== 'excluded').length}</div>
+          </div>
+          <div class="panel-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase text-zinc-400 font-bold">Fichas Pendentes</div>
+            <div class="text-2xl font-extrabold text-amber-300 mt-1">${pendingPlayers}</div>
+          </div>
+          <div class="panel-card rounded-2xl p-4 col-span-2 md:col-span-1">
+            <div class="text-[11px] uppercase text-zinc-400 font-bold">XP Total do Clube</div>
+            <div class="text-2xl font-extrabold gold-text mt-1">${totalXp} XP</div>
+          </div>
+        </div>
+
+        <div class="panel-card rounded-2xl p-5 mb-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display text-sm font-bold gold-text">Destaques do Meu Clube</h2>
+            <button onclick="openPlayerModal()" class="btn-gold px-3.5 py-2 text-xs uppercase">+ Cadastrar Atleta</button>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            ${myPlayers.length ? myPlayers.map(p => playerCardHTML(p, false)).join('') : '<div class="text-xs text-zinc-500">Nenhum atleta cadastrado ainda.</div>'}
+          </div>
+        </div>
+
+        <div class="panel-card rounded-2xl p-5">
+          <h2 class="font-display text-sm font-bold gold-text mb-3">Minhas Solicitações de XP</h2>
+          ${myXp.length ? myXp.map(x => xpCardHTML(x, false)).join('') : '<div class="text-xs text-zinc-500">Nenhuma solicitação de XP enviada.</div>'}
+        </div>
+      `;
+    }
+
+    function renderClubsView() {
+      return `
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-lg font-bold gold-text">Clubes da Federação</h2>
+          <button onclick="openClubModal()" class="btn-gold px-4 py-2.5 text-xs uppercase">+ Cadastrar Clube</button>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          ${state.clubs.map(c => `
+            <div class="panel-card rounded-2xl p-4 flex flex-col gap-3">
+              <div class="flex items-center gap-3">
+                <img src="${c.logo}" alt="${c.name}" class="w-14 h-14 rounded-xl object-cover border border-amber-500/40 bg-black" />
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-white truncate">${c.name}</div>
+                  <div class="text-xs text-zinc-400 truncate">${c.email}</div>
+                  <div class="text-[11px] text-amber-300 mt-0.5">Senha: <span class="font-mono">${c.password}</span></div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-2 border-t border-zinc-800">
+                <button onclick="toggleClubBlock('${c.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${c.blocked ? 'bg-emerald-700 text-white' : 'bg-zinc-800 text-amber-200'}">
+                  ${c.blocked ? 'Desbloquear' : 'Bloquear'}
+                </button>
+                <button onclick="resetClubPassword('${c.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-200">Redefinir Senha</button>
+                <button onclick="deleteClub('${c.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-950 text-red-300 border border-red-500/40 ml-auto">Excluir Clube</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function playerCardHTML(p, isCreator) {
+      const club = getClub(p.clubId);
+      const statusBadge =
+        p.status === 'approved' ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600/30 text-emerald-300 border border-emerald-500/40">APROVADO</span>' :
+        p.status === 'pending' ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-600/30 text-amber-300 border border-amber-500/40">PENDENTE</span>' :
+        p.status === 'excluded' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">EXCLUÍDO${p.warnings >= 3 ? ' (3 ADV)' : ''}</span>` :
+        '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-950 text-red-300">REPROVADO</span>';
+
+      return `
+        <div class="panel-card rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center gap-3">
+            ${p.photo ? `<img src="${p.photo}" class="w-14 h-14 rounded-xl object-cover border border-amber-500/50" />` : `<div class="w-14 h-14 rounded-xl bg-zinc-900 border border-amber-500/40 flex items-center justify-center font-extrabold gold-text text-lg">${(p.nick || p.fullName).slice(0,2).toUpperCase()}</div>`}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-white truncate">${p.nick || p.fullName}</span>
+                ${statusBadge}
+              </div>
+              <div class="text-xs text-zinc-400 truncate">${p.posMain} • #${p.number} • OVR <span class="text-amber-300 font-bold">${p.overall}</span></div>
+              <div class="text-[11px] text-zinc-500 truncate">${club ? club.name : 'Sem clube'} • <span class="text-amber-300 font-bold">${p.xp || 0} XP</span> • Adv: <span class="${(p.warnings||0) >= 2 ? 'text-red-400 font-bold' : 'text-zinc-300'}">${p.warnings || 0}/3</span></div>
+            </div>
+          </div>
+          ${p.status === 'excluded' && p.excludedReason ? `<div class="text-[11px] text-red-300 bg-red-950/40 border border-red-500/30 rounded-lg px-2.5 py-1.5">Motivo: ${p.excludedReason}</div>` : ''}
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-zinc-800">
+            <button onclick="viewPlayerDetail('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-amber-200">Ver Ficha</button>
+            ${isCreator && p.status !== 'excluded' ? `
+              <button onclick="openWarningModal('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-950/70 text-amber-300 border border-amber-500/40">Advertir (${p.warnings||0}/3)</button>
+              <button onclick="openExcludePlayerModal('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-950 text-red-300 border border-red-500/40">Excluir</button>
+            ` : ''}
+            ${isCreator && p.status === 'pending' ? `
+              <button onclick="decidePlayer('${p.id}','approved')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white ml-auto">Aprovar</button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlayersView() {
+      const isCreator = session.role === 'creator';
+      const list = isCreator ? state.players : state.players.filter(p => p.clubId === session.clubId);
+      return `
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-lg font-bold gold-text">${isCreator ? 'Todos os Atletas' : 'Meu Elenco'}</h2>
+          ${!isCreator ? `<button onclick="openPlayerModal()" class="btn-gold px-4 py-2.5 text-xs uppercase">+ Nova Ficha</button>` : ''}
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          ${list.length ? list.map(p => playerCardHTML(p, isCreator)).join('') : '<div class="text-xs text-zinc-400">Nenhum atleta encontrado.</div>'}
+        </div>
+      `;
+    }
+
+    function xpCardHTML(x, isCreator) {
+      const p = state.players.find(pl => pl.id === x.playerId);
+      const club = getClub(x.clubId);
+      const opp = Number(x.opponentGames || 0);
+      const own = Number(x.ownGames || 0);
+      const total = Number(x.xpTotal || (opp * 2 + own * 2));
+      const badge = x.status === 'approved' ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/30 text-emerald-300">APROVADO</span>' :
+        x.status === 'rejected' ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600/30 text-red-300">REPROVADO</span>' :
+        '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-600/30 text-amber-300">PENDENTE</span>';
+
+      return `
+        <div class="bg-black/40 border border-zinc-800 rounded-2xl p-3.5 mb-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-white">${p ? (p.nick || p.fullName) : 'Atleta'} <span class="text-xs text-zinc-400">(${club ? club.name : ''})</span></div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">Adversários: <b class="text-amber-300">${opp}</b> (${opp*2} XP) • Próprio Jogo: <b class="text-amber-300">${own}</b> (${own*2} XP)</div>
+            </div>
+            <div class="text-right">
+              ${badge}
+              <div class="text-sm font-extrabold gold-text mt-1">${x.status === 'approved' ? (x.approvedXpTotal ?? total) : total} XP</div>
+            </div>
+          </div>
+          ${x.selectedMatches && x.selectedMatches.length ? `<div class="text-[10px] text-zinc-400 mt-1.5">Jogos: ${x.selectedMatches.join(', ')}</div>` : ''}
+          ${x.reason ? `<div class="text-[11px] text-zinc-300 mt-1">Obs: ${x.reason}</div>` : ''}
+          ${isCreator && x.status === 'pending' ? `
+            <div class="flex gap-2 mt-3">
+              <button onclick="openXpDecisionModal('${x.id}')" class="btn-gold px-3.5 py-1.5 text-xs uppercase">Avaliar XP</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderXpView() {
+      const isCreator = session.role === 'creator';
+      const list = isCreator ? state.xpRequests : state.xpRequests.filter(x => x.clubId === session.clubId);
+      return `
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-lg font-bold gold-text">${isCreator ? 'Solicitações de XP (2 XP / Jogo)' : 'Solicitar XP'}</h2>
+          ${!isCreator ? `<button onclick="openXpRequestModal()" class="btn-gold px-4 py-2.5 text-xs uppercase">+ Solicitar XP</button>` : ''}
+        </div>
+        <div class="panel-card rounded-2xl p-4">
+          ${list.length ? list.map(x => xpCardHTML(x, isCreator)).join('') : '<div class="text-xs text-zinc-400">Nenhuma solicitação registrada.</div>'}
+        </div>
+      `;
+    }
+
+    function renderMatchesView() {
+      const isCreator = session.role === 'creator';
+      const list = isCreator ? state.matches : state.matches.filter(m => m.homeClubId === session.clubId || m.awayClubId === session.clubId);
+      return `
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-lg font-bold gold-text">${isCreator ? 'Jogos do Dia' : 'Partidas do Meu Clube'}</h2>
+          ${isCreator ? `<button onclick="openMatchModal()" class="btn-gold px-4 py-2.5 text-xs uppercase">+ Novo Jogo</button>` : ''}
+        </div>
+        <div class="space-y-3">
+          ${list.length ? list.map(m => `
+            <div class="panel-card rounded-2xl p-4 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white text-sm">${m.title}</div>
+                <div class="text-xs text-zinc-400 mt-0.5">${m.date}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-600/20 text-emerald-300 border border-emerald-500/40">APROVADO</span>
+                ${isCreator ? `<button onclick="deleteMatch('${m.id}')" class="px-2.5 py-1 rounded-lg bg-red-950 text-red-300 text-xs font-bold">✕</button>` : ''}
+              </div>
+            </div>
+          `).join('') : '<div class="text-xs text-zinc-400">Nenhuma partida registrada para o seu clube.</div>'}
+        </div>
+      `;
+    }
+
+    function renderTacticsView() {
+      const club = getClub(session.clubId);
+      const formationName = club.formation || '4-3-3';
+      const slots = FORMATIONS[formationName] || FORMATIONS['4-3-3'];
+      const lineup = club.lineup || {};
+      const myApproved = state.players.filter(p => p.clubId === club.id && p.status === 'approved');
+
+      return `
+        <div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
+          <h2 class="font-display text-lg font-bold gold-text">Formação Tática</h2>
+          <select onchange="changeFormation(this.value)" class="input-awf w-auto py-2">
+            ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${f === formationName ? 'selected' : ''}>${f}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="pitch w-full max-w-md mx-auto h-[460px] mb-4">
+          <div style="position:absolute;top:50%;left:0;right:0;height:2px;background:rgba(255,255,255,0.5);"></div>
+          <div style="position:absolute;top:50%;left:50%;width:90px;height:90px;border:2px solid rgba(255,255,255,0.5);border-radius:999px;transform:translate(-50%,-50%);"></div>
+          ${slots.map((s, idx) => {
+            const pid = lineup[idx];
+            const pl = myApproved.find(p => p.id === pid);
+            return `
+              <div class="pitch-spot" style="left:${s.x}%;top:${s.y}%;" onclick="openSlotPicker(${idx}, '${s.pos}')">
+                <div class="pitch-badge">${pl ? '#' + pl.number : s.pos}</div>
+                <div class="text-[10px] font-bold text-white bg-black/75 rounded px-1 mt-0.5 truncate">${pl ? (pl.nick || pl.fullName) : s.pos}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <p class="text-center text-xs text-zinc-400">Toque em uma posição do campo para escalar um jogador titular.</p>
+      `;
+    }
+
+    function renderRankingsView() {
+      const topPlayers = [...state.players].filter(p => p.status === 'approved').sort((a,b) => (b.xp||0) - (a.xp||0));
+      const clubRanks = state.clubs.map(c => ({
+        club: c,
+        xp: state.players.filter(p => p.clubId === c.id && p.status === 'approved').reduce((s,p) => s + (p.xp||0), 0)
+      })).sort((a,b) => b.xp - a.xp);
+
+      return `
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="panel-card rounded-2xl p-4">
+            <h2 class="font-display text-sm font-bold gold-text mb-3">Ranking de Jogadores</h2>
+            <div class="space-y-2">
+              ${topPlayers.map((p, i) => `
+                <div class="flex items-center justify-between bg-black/40 border border-zinc-800 rounded-xl px-3 py-2 text-xs">
+                  <div><span class="font-bold text-amber-300 mr-2">#${i+1}</span>${p.nick || p.fullName}</div>
+                  <div class="font-extrabold gold-text">${p.xp || 0} XP</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="panel-card rounded-2xl p-4">
+            <h2 class="font-display text-sm font-bold gold-text mb-3">Ranking de Clubes</h2>
+            <div class="space-y-2">
+              ${clubRanks.map((r, i) => `
+                <div class="flex items-center justify-between bg-black/40 border border-zinc-800 rounded-xl px-3 py-2 text-xs">
+                  <div><span class="font-bold text-amber-300 mr-2">#${i+1}</span>${r.club.name}</div>
+                  <div class="font-extrabold gold-text">${r.xp} XP</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLogsView() {
+      return `
+        <div class="panel-card rounded-2xl p-4">
+          <h2 class="font-display text-sm font-bold gold-text mb-3">Histórico de Auditoria</h2>
+          <div class="space-y-2">
+            ${state.logs.map(l => `
+              <div class="bg-black/40 border border-zinc-800 rounded-xl px-3 py-2 text-xs">
+                <div class="text-zinc-200">${l.text}</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">${l.date}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!session) {
+        app.innerHTML = renderLogin();
+        return;
+      }
+      let content = '';
+      if (session.role === 'creator') {
+        if (currentTab === 'dashboard') content = renderCreatorDashboard();
+        else if (currentTab === 'clubs') content = renderClubsView();
+        else if (currentTab === 'players') content = renderPlayersView();
+        else if (currentTab === 'xp') content = renderXpView();
+        else if (currentTab === 'matches') content = renderMatchesView();
+        else if (currentTab === 'rankings') content = renderRankingsView();
+        else if (currentTab === 'logs') content = renderLogsView();
+      } else {
+        if (currentTab === 'dashboard') content = renderPresidentDashboard();
+        else if (currentTab === 'players') content = renderPlayersView();
+        else if (currentTab === 'tactics') content = renderTacticsView();
+        else if (currentTab === 'xp') content = renderXpView();
+        else if (currentTab === 'matches') content = renderMatchesView();
+      }
+      app.innerHTML = `${renderHeader()}<main class="max-w-6xl mx-auto px-4 py-5 pb-16">${content}</main>`;
+    }
+
+    function openClubModal() {
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-md rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display text-base font-bold gold-text">CADASTRAR NOVO CLUBE</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <form onsubmit="return submitClub(event)" class="space-y-3">
+              <input id="cName" class="input-awf" placeholder="Nome do Clube" required />
+              <div class="flex items-center gap-3">
+                <label class="text-xs text-zinc-400 font-bold">Cor do Clube:</label>
+                <input id="cColor" type="color" value="#1e1b18" class="w-16 h-9 rounded bg-transparent border border-amber-500/40 cursor-pointer" />
+              </div>
+              <input id="cEmail" type="email" class="input-awf" placeholder="E-mail / Login do Presidente" required />
+              <input id="cPass" class="input-awf" placeholder="Senha Inicial" required />
+              <button type="submit" class="btn-gold w-full py-3 text-xs uppercase tracking-wider mt-2">CADASTRAR CLUBE</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitClub(e) {
+      e.preventDefault();
+      const name = document.getElementById('cName').value.trim();
+      const color = document.getElementById('cColor').value;
+      const email = document.getElementById('cEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('cPass').value.trim();
+      if (state.clubs.some(c => c.email.toLowerCase() === email)) {
+        showToast('Este login já está em uso.', 'error');
+        return false;
+      }
+      const initials = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() || 'AW';
+      state.clubs.push({
+        id: 'club_' + Date.now(),
+        name,
+        color,
+        logo: defaultLogoSVG(initials, color),
+        presidentName: 'Presidente de ' + name,
+        email,
+        password: pass,
+        status: 'approved',
+        blocked: false,
+        formation: '4-3-3',
+        lineup: {}
+      });
+      addLog(`Clube "${name}" cadastrado.`);
+      closeModal();
+      render();
+      showToast('Clube cadastrado!');
+      return false;
+    }
+
+    function toggleClubBlock(id) {
+      const c = getClub(id);
+      if (!c) return;
+      c.blocked = !c.blocked;
+      addLog(`Clube "${c.name}" ${c.blocked ? 'bloqueado' : 'desbloqueado'}.`);
+      render();
+    }
+
+    function resetClubPassword(id) {
+      const c = getClub(id);
+      if (!c) return;
+      const newPass = prompt('Digite a nova senha para ' + c.name + ':', c.password);
+      if (newPass && newPass.trim()) {
+        c.password = newPass.trim();
+        addLog(`Senha do clube "${c.name}" redefinida.`);
+        render();
+        showToast('Senha atualizada.');
+      }
+    }
+
+    function deleteClub(id) {
+      const c = getClub(id);
+      if (!c) return;
+      if (!confirm(`Deseja excluir o clube "${c.name}" e desvincular seus atletas?`)) return;
+      state.clubs = state.clubs.filter(x => x.id !== id);
+      state.players = state.players.filter(p => p.clubId !== id);
+      state.xpRequests = state.xpRequests.filter(x => x.clubId !== id);
+      addLog(`Clube "${c.name}" excluído da federação.`);
+      render();
+      showToast('Clube excluído.');
+    }
+
+    let uploadedPhotoData = '';
+
+    function handlePhotoUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 320;
+          let w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          uploadedPhotoData = canvas.toDataURL('image/jpeg', 0.78);
+          const prev = document.getElementById('photoPreviewBox');
+          if (prev) prev.innerHTML = `<img src="${uploadedPhotoData}" class="w-full h-full object-cover rounded-xl" />`;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openPlayerModal() {
+      uploadedPhotoData = '';
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-lg rounded-3xl p-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-base font-bold gold-text">FICHA DE INSCRIÇÃO — ATLETA</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <form onsubmit="return submitPlayer(event)" class="space-y-3">
+              <div class="flex flex-col items-center gap-2">
+                <label class="w-24 h-28 rounded-xl border-2 border-dashed border-amber-500/60 bg-black flex items-center justify-center cursor-pointer overflow-hidden" id="photoPreviewBox">
+                  <span class="text-[10px] text-center text-amber-200 px-2 font-bold">📷 Anexar Foto</span>
+                </label>
+                <input type="file" accept="image/*" onchange="handlePhotoUpload(this)" class="text-xs text-zinc-400" />
+              </div>
+
+              <input id="pFullName" class="input-awf" placeholder="Nome Completo" required />
+              <input id="pNick" class="input-awf" placeholder="Nome no Jogo (Nick)" required />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="pBirth" type="date" class="input-awf" required />
+                <input id="pNat" class="input-awf" placeholder="Nacionalidade" required />
+              </div>
+              <input id="pCity" class="input-awf" placeholder="Cidade / País" required />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="pHeight" class="input-awf" placeholder="Altura (ex: 1.80)" required />
+                <input id="pWeight" class="input-awf" placeholder="Peso (ex: 75)" required />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="pPosMain" class="input-awf">
+                  <option>GOL</option><option>ZAG</option><option>LE</option><option>LD</option><option>VOL</option><option>MC</option><option>MEI</option><option>PE</option><option>PD</option><option selected>ATA</option>
+                </select>
+                <input id="pNumber" type="number" class="input-awf" placeholder="Camisa" required />
+                <input id="pOvr" type="number" min="1" max="99" value="80" class="input-awf" placeholder="OVR" required />
+              </div>
+              <select id="pBond" class="input-awf">
+                <option value="Novo Atleta">Vínculo: Novo Atleta</option>
+                <option value="Transferência">Vínculo: Transferência</option>
+                <option value="Renovação">Vínculo: Renovação</option>
+              </select>
+
+              <div class="pt-2 border-t border-zinc-800">
+                <div class="text-xs font-bold uppercase text-amber-300 mb-2">Atributos / Qualidades (0–100)</div>
+                <div class="grid grid-cols-2 gap-2">
+                  ${ATTR_LIST.map(a => `
+                    <div class="flex items-center justify-between gap-2 bg-black/50 border border-zinc-800 rounded-xl px-2.5 py-1.5">
+                      <span class="text-[11px] text-zinc-300">${a.label}</span>
+                      <input id="attr_${a.key}" type="number" min="0" max="100" value="78" class="w-14 bg-zinc-900 border border-amber-500/40 rounded px-1.5 py-1 text-xs text-center text-white" />
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <button type="submit" class="btn-gold w-full py-3 text-xs uppercase tracking-wider mt-2">ENVIAR FICHA (PENDENTE)</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitPlayer(e) {
+      e.preventDefault();
+      const attrs = {};
+      ATTR_LIST.forEach(a => {
+        attrs[a.key] = Math.max(0, Math.min(100, Number(document.getElementById('attr_' + a.key).value || 0)));
+      });
+      state.players.push({
+        id: 'p_' + Date.now(),
+        clubId: session.clubId,
+        fullName: document.getElementById('pFullName').value.trim(),
+        nick: document.getElementById('pNick').value.trim(),
+        birthDate: document.getElementById('pBirth').value,
+        nationality: document.getElementById('pNat').value.trim(),
+        cityCountry: document.getElementById('pCity').value.trim(),
+        height: document.getElementById('pHeight').value.trim(),
+        weight: document.getElementById('pWeight').value.trim(),
+        posMain: document.getElementById('pPosMain').value,
+        number: document.getElementById('pNumber').value.trim(),
+        overall: Number(document.getElementById('pOvr').value || 80),
+        bond: document.getElementById('pBond').value,
+        xp: 0,
+        photo: uploadedPhotoData || '',
+        attrs,
+        status: 'pending',
+        warnings: 0,
+        warningLogs: [],
+        excludedReason: ''
+      });
+      addLog(`Nova ficha enviada: ${document.getElementById('pNick').value.trim()}.`);
+      closeModal();
+      render();
+      showToast('Ficha enviada para aprovação!');
+      return false;
+    }
+
+    function viewPlayerDetail(id) {
+      const p = state.players.find(x => x.id === id);
+      if (!p) return;
+      const club = getClub(p.clubId);
+      const isCreator = session.role === 'creator';
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-md rounded-3xl p-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-base font-bold gold-text">FICHA OFICIAL AWF</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <div class="flex items-center gap-3 mb-4">
+              ${p.photo ? `<img src="${p.photo}" class="w-20 h-24 rounded-xl object-cover border-2 border-amber-500/60" />` : `<div class="w-20 h-24 rounded-xl bg-zinc-900 border-2 border-amber-500/40 flex items-center justify-center font-extrabold gold-text text-xl">${(p.nick||p.fullName).slice(0,2).toUpperCase()}</div>`}
+              <div>
+                <div class="text-lg font-extrabold text-white">${p.nick || p.fullName}</div>
+                <div class="text-xs text-zinc-400">${p.fullName}</div>
+                <div class="text-xs text-amber-300 font-bold mt-1">${club ? club.name : ''} • ${p.posMain} #${p.number}</div>
+                <div class="text-xs text-zinc-300 mt-0.5">OVR ${p.overall} • ${p.xp || 0} XP • Adv: ${p.warnings || 0}/3</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs mb-4 bg-black/40 p-3 rounded-xl border border-zinc-800">
+              <div><span class="text-zinc-500">Nasc.:</span> ${p.birthDate || '-'}</div>
+              <div><span class="text-zinc-500">Nac.:</span> ${p.nationality || '-'}</div>
+              <div><span class="text-zinc-500">Cidade:</span> ${p.cityCountry || '-'}</div>
+              <div><span class="text-zinc-500">Vínculo:</span> ${p.bond || '-'}</div>
+              <div><span class="text-zinc-500">Altura:</span> ${p.height || '-'}</div>
+              <div><span class="text-zinc-500">Peso:</span> ${p.weight || '-'}</div>
+            </div>
+            <div class="space-y-2 mb-4">
+              ${ATTR_LIST.map(a => {
+                const val = (p.attrs && p.attrs[a.key]) || 0;
+                return `
+                  <div>
+                    <div class="flex justify-between text-[11px] mb-0.5"><span class="text-zinc-300">${a.label}</span><span class="font-bold text-amber-300">${val}</span></div>
+                    <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden"><div class="h-full gold-gradient" style="width:${val}%"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${(p.warningLogs && p.warningLogs.length) ? `
+              <div class="mb-4 bg-amber-950/30 border border-amber-500/30 rounded-xl p-3">
+                <div class="text-[11px] font-bold text-amber-300 mb-1">Histórico de Advertências (${p.warnings}/3)</div>
+                ${p.warningLogs.map(w => `<div class="text-[11px] text-zinc-300">• ${w.date}: ${w.reason}</div>`).join('')}
+              </div>
+            ` : ''}
+            ${isCreator && p.status === 'pending' ? `
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="decidePlayer('${p.id}','approved')" class="btn-gold py-2.5 text-xs uppercase">Aprovar Ficha</button>
+                <button onclick="decidePlayer('${p.id}','rejected')" class="py-2.5 rounded-xl bg-red-900 text-white text-xs font-bold uppercase">Reprovar</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function decidePlayer(id, status) {
+      const p = state.players.find(x => x.id === id);
+      if (!p) return;
+      p.status = status;
+      addLog(`Ficha de ${p.nick || p.fullName} ${status === 'approved' ? 'aprovada' : 'reprovada'}.`);
+      closeModal();
+      render();
+      showToast(status === 'approved' ? 'Atleta aprovado!' : 'Ficha reprovada.');
+    }
+
+    function openExcludePlayerModal(id) {
+      const p = state.players.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-sm rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-sm font-bold text-red-400">EXCLUIR ATLETA</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <p class="text-xs text-zinc-300 mb-3">Selecione o motivo para excluir <b>${p.nick || p.fullName}</b>:</p>
+            <form onsubmit="return confirmExcludePlayer(event, '${p.id}')" class="space-y-3">
+              <select id="exReason" class="input-awf">
+                <option value="Expulso">Expulso</option>
+                <option value="Desistência">Desistência</option>
+                <option value="Saída comum">Saída comum</option>
+              </select>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs uppercase">Confirmar Exclusão</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmExcludePlayer(e, id) {
+      e.preventDefault();
+      const p = state.players.find(x => x.id === id);
+      if (!p) return false;
+      const reason = document.getElementById('exReason').value;
+      if (reason === 'Expulso' || reason === 'Desistência') {
+        p.status = 'excluded';
+        p.excludedReason = reason;
+      } else {
+        state.players = state.players.filter(x => x.id !== id);
+      }
+      addLog(`Atleta ${p.nick || p.fullName} excluído (${reason}).`);
+      closeModal();
+      render();
+      showToast('Atleta excluído.');
+      return false;
+    }
+
+    function openWarningModal(id) {
+      const p = state.players.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-sm rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-sm font-bold text-amber-300">APLICAR ADVERTÊNCIA (${p.warnings||0}/3)</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <p class="text-xs text-zinc-400 mb-3">Ao atingir 3 advertências, o atleta é expulso automaticamente da federação.</p>
+            <form onsubmit="return confirmWarning(event, '${p.id}')" class="space-y-3">
+              <input id="wReason" class="input-awf" placeholder="Motivo da advertência" required />
+              <button type="submit" class="btn-gold w-full py-2.5 text-xs uppercase">Aplicar Advertência</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmWarning(e, id) {
+      e.preventDefault();
+      const p = state.players.find(x => x.id === id);
+      if (!p) return false;
+      const reason = document.getElementById('wReason').value.trim();
+      p.warnings = (p.warnings || 0) + 1;
+      if (!p.warningLogs) p.warningLogs = [];
+      p.warningLogs.push({ date: new Date().toLocaleDateString('pt-BR'), reason });
+      if (p.warnings >= 3) {
+        p.status = 'excluded';
+        p.excludedReason = 'Expulso (3 Advertências)';
+        addLog(`${p.nick || p.fullName} atingiu 3 advertências e foi EXPULSO automaticamente!`);
+        showToast('3ª advertência! Atleta EXPULSO da federação.', 'error');
+      } else {
+        addLog(`Advertência (${p.warnings}/3) aplicada a ${p.nick || p.fullName}: ${reason}`);
+        showToast(`Advertência ${p.warnings}/3 registrada.`);
+      }
+      closeModal();
+      render();
+      return false;
+    }
+
+    function openMatchModal() {
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-sm rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-sm font-bold gold-text">NOVO JOGO DO DIA</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <form onsubmit="return submitMatch(event)" class="space-y-3">
+              <input id="mTitle" class="input-awf" placeholder="Ex: Imperial FC vs Titans United" required />
+              <input id="mDate" type="date" class="input-awf" value="${new Date().toISOString().slice(0,10)}" required />
+              <select id="mHome" class="input-awf">${state.clubs.map(c => `<option value="${c.id}">Casa: ${c.name}</option>`).join('')}</select>
+              <select id="mAway" class="input-awf">${state.clubs.map(c => `<option value="${c.id}">Fora: ${c.name}</option>`).join('')}</select>
+              <button type="submit" class="btn-gold w-full py-2.5 text-xs uppercase">Cadastrar Jogo</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitMatch(e) {
+      e.preventDefault();
+      state.matches.unshift({
+        id: 'm_' + Date.now(),
+        title: document.getElementById('mTitle').value.trim(),
+        date: document.getElementById('mDate').value,
+        homeClubId: document.getElementById('mHome').value,
+        awayClubId: document.getElementById('mAway').value,
+        approved: true
+      });
+      addLog(`Jogo do dia cadastrado: ${document.getElementById('mTitle').value.trim()}`);
+      closeModal();
+      render();
+      showToast('Jogo cadastrado!');
+      return false;
+    }
+
+    function deleteMatch(id) {
+      state.matches = state.matches.filter(m => m.id !== id);
+      saveState();
+      render();
+    }
+
+    function recalcXpTotal() {
+      const opp = Math.max(0, Number(document.getElementById('xpOppGames')?.value || 0));
+      const own = Math.max(0, Number(document.getElementById('xpOwnGames')?.value || 0));
+      const total = (opp * 2) + (own * 2);
+      const out = document.getElementById('xpCalcDisplay');
+      if (out) out.textContent = `${total} XP`;
+    }
+
+    function openXpRequestModal() {
+      const myPlayers = state.players.filter(p => p.clubId === session.clubId && p.status === 'approved');
+      if (!myPlayers.length) {
+        showToast('Nenhum atleta aprovado para solicitar XP.', 'error');
+        return;
+      }
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-md rounded-3xl p-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-sm font-bold gold-text">SOLICITAR XP (2 XP / JOGO)</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <form onsubmit="return submitXpRequest(event)" class="space-y-3">
+              <select id="xpPlayerId" class="input-awf">${myPlayers.map(p => `<option value="${p.id}">${p.nick || p.fullName} (${p.posMain})</option>`).join('')}</select>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] uppercase text-zinc-400 font-bold">Adversários (2 XP)</label>
+                  <input id="xpOppGames" type="number" min="0" value="0" oninput="recalcXpTotal()" onchange="recalcXpTotal()" class="input-awf" />
+                </div>
+                <div>
+                  <label class="text-[10px] uppercase text-zinc-400 font-bold">Próprio Jogo (2 XP)</label>
+                  <input id="xpOwnGames" type="number" min="0" value="0" oninput="recalcXpTotal()" onchange="recalcXpTotal()" class="input-awf" />
+                </div>
+              </div>
+              <div class="bg-black/60 border border-amber-500/40 rounded-xl p-3">
+                <div class="text-[10px] font-bold uppercase text-amber-300 mb-1.5">Jogos do Dia</div>
+                <div class="space-y-1.5 max-h-28 overflow-y-auto">
+                  ${state.matches.map(m => `
+                    <label class="flex items-center gap-2 text-xs text-zinc-200">
+                      <input type="checkbox" name="matchPick" value="${m.title}" class="accent-amber-400" />
+                      <span>${m.title}</span>
+                    </label>
+                  `).join('') || '<span class="text-[11px] text-zinc-500">Sem jogos cadastrados hoje.</span>'}
+                </div>
+              </div>
+              <div class="flex items-center justify-between bg-amber-500/10 border border-amber-500/40 rounded-xl px-3.5 py-2.5">
+                <span class="text-xs font-bold text-amber-200">Total Solicitado</span>
+                <span id="xpCalcDisplay" class="text-lg font-extrabold gold-text">0 XP</span>
+              </div>
+              <input id="xpDesc" class="input-awf" placeholder="Observação (opcional)" />
+              <button type="submit" class="btn-gold w-full py-3 text-xs uppercase">Enviar Solicitação</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitXpRequest(e) {
+      e.preventDefault();
+      const opp = Math.max(0, Number(document.getElementById('xpOppGames').value || 0));
+      const own = Math.max(0, Number(document.getElementById('xpOwnGames').value || 0));
+      const total = (opp * 2) + (own * 2);
+      if (total <= 0) {
+        showToast('Informe ao menos 1 jogo assistido.', 'error');
+        return false;
+      }
+      const selectedMatches = [...document.querySelectorAll('input[name="matchPick"]:checked')].map(i => i.value);
+      state.xpRequests.unshift({
+        id: 'xp_' + Date.now(),
+        clubId: session.clubId,
+        playerId: document.getElementById('xpPlayerId').value,
+        opponentGames: opp,
+        ownGames: own,
+        xpOpponent: opp * 2,
+        xpOwn: own * 2,
+        xpTotal: total,
+        selectedMatches,
+        reason: document.getElementById('xpDesc').value.trim(),
+        status: 'pending'
+      });
+      addLog(`Solicitação de ${total} XP enviada.`);
+      closeModal();
+      render();
+      showToast('Solicitação enviada!');
+      return false;
+    }
+
+    function openXpDecisionModal(id) {
+      const x = state.xpRequests.find(r => r.id === id);
+      if (!x) return;
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-sm rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-sm font-bold gold-text">AVALIAR XP</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] text-zinc-400 font-bold">Adversários (2 XP)</label>
+                  <input id="decOpp" type="number" min="0" value="${x.opponentGames||0}" class="input-awf" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-zinc-400 font-bold">Próprio Jogo (2 XP)</label>
+                  <input id="decOwn" type="number" min="0" value="${x.ownGames||0}" class="input-awf" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="decideXp('${x.id}','approved')" class="btn-gold py-2.5 text-xs uppercase">Aprovar</button>
+                <button onclick="decideXp('${x.id}','rejected')" class="py-2.5 rounded-xl bg-red-900 text-white text-xs font-bold uppercase">Reprovar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function decideXp(id, status) {
+      const x = state.xpRequests.find(r => r.id === id);
+      if (!x) return;
+      if (status === 'approved') {
+        const opp = Math.max(0, Number(document.getElementById('decOpp').value || 0));
+        const own = Math.max(0, Number(document.getElementById('decOwn').value || 0));
+        const total = (opp * 2) + (own * 2);
+        x.approvedXpTotal = total;
+        x.status = 'approved';
+        const p = state.players.find(pl => pl.id === x.playerId);
+        if (p) p.xp = (Number(p.xp) || 0) + total;
+        addLog(`XP aprovado (+${total} XP) para ${p ? (p.nick || p.fullName) : 'atleta'}.`);
+        showToast(`+${total} XP creditados!`);
+      } else {
+        x.status = 'rejected';
+        addLog(`Solicitação de XP reprovada.`);
+        showToast('Solicitação reprovada.');
+      }
+      closeModal();
+      render();
+    }
+
+    function changeFormation(f) {
+      const club = getClub(session.clubId);
+      if (!club) return;
+      club.formation = f;
+      saveState();
+      render();
+    }
+
+    function openSlotPicker(idx, pos) {
+      selectedFormationSlot = idx;
+      const club = getClub(session.clubId);
+      const myApproved = state.players.filter(p => p.clubId === club.id && p.status === 'approved');
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop">
+          <div class="panel-card w-full max-w-sm rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-sm font-bold gold-text">ESCALAR ${pos}</h3>
+              <button onclick="closeModal()" class="text-zinc-400 text-xl leading-none">×</button>
+            </div>
+            <div class="space-y-2 max-h-60 overflow-y-auto">
+              ${myApproved.map(p => `
+                <button onclick="assignSlot('${p.id}')" class="w-full text-left px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 text-xs flex justify-between">
+                  <span class="font-bold text-white">#${p.number} ${p.nick || p.fullName}</span>
+                  <span class="text-amber-300">${p.posMain}</span>
+                </button>
+              `).join('') || '<div class="text-xs text-zinc-400">Nenhum atleta aprovado.</div>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function assignSlot(playerId) {
+      const club = getClub(session.clubId);
+      if (!club.lineup) club.lineup = {};
+      club.lineup[selectedFormationSlot] = playerId;
+      saveState();
+      closeModal();
+      render();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
